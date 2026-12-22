@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Built with Go 1.26.12, which fixes 2 vulnerabilities in the Go standard library that affected earlier builds
+
 ## [0.3.1] - 2026-10-24
 
 ### Fixed

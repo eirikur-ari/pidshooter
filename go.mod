@@ -1,6 +1,6 @@
 module github.com/eirikur-ari/pidshooter
 
-go 1.26.10
+go 1.26.12
 
 require (
 	github.com/gdamore/tcell/v2 v2.13.10
