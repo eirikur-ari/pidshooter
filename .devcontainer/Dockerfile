@@ -1,7 +1,7 @@
-FROM golang:1.26.10-trixie
+FROM golang:1.26.12-trixie
 
 ARG TZ=UTC
-ARG CLAUDE_CODE_VERSION=2.1.304
+ARG CLAUDE_CODE_VERSION=2.1.352
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
