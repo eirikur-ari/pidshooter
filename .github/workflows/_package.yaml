@@ -1,0 +1,47 @@
+name: Package
+
+on:
+  workflow_call:
+    inputs:
+      release-version:
+        description: Version the binaries report and the archives are named for, or empty for a development build
+        type: string
+        default: ''
+      retention-days:
+        description: Days the archives are kept as the dist artifact
+        type: number
+        default: 1
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build and package
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_VERSION: ${{ inputs.release-version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Package
+        run: make package
+
+      - name: Validate Release Archives
+        run: bash .github/scripts/validate-release-archive.sh
+
+      - name: Upload Archives
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: build/dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days }}

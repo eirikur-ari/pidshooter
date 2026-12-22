@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  push:
+    branches-ignore: [master]
+    paths-ignore:
+      - '**.md'
+      - '.gitignore'
+      - 'LICENSE'
+      - '.github/**'
+      - '.devcontainer/**'
+      - 'docs/**'
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-analysis:
+    name: Build static analysis
+    uses: ./.github/workflows/_static-analysis.yaml
+
+  coverage:
+    name: Build coverage
+    uses: ./.github/workflows/_coverage.yaml
+    with:
+      sonar: ${{ github.event_name == 'pull_request' }}
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  test:
+    name: Build test
+    uses: ./.github/workflows/_test.yaml
+
+  package:
+    name: Build package
+    needs: [static-analysis, coverage, test]
+    uses: ./.github/workflows/_package.yaml
+
+  acceptance:
+    name: Build acceptance
+    needs: package
+    uses: ./.github/workflows/_acceptance.yaml

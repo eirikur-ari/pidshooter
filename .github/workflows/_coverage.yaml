@@ -1,0 +1,61 @@
+name: Coverage
+
+on:
+  workflow_call:
+    inputs:
+      sonar:
+        description: Scan the coverage with SonarQube
+        type: boolean
+        default: false
+    secrets:
+      SONAR_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    name: ${{ inputs.sonar && 'Coverage and Sonar' || 'Coverage' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Test with Coverage
+        run: make coverage
+
+      - name: Coverage Summary
+        run: |
+          coverage=$(make --silent coverage-summary)
+          echo "### Coverage: $coverage" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cache SonarQube packages
+        if: ${{ inputs.sonar && !github.event.repository.fork && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: SonarQube Scan
+        if: ${{ inputs.sonar && !github.event.repository.fork && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        uses: SonarSource/sonarqube-scan-action@d209202bc7d53ff1cc128f7f907dac145c9d6ae9 # v8.3.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORG_NAME }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.go.coverage.reportPaths=build/coverage.out
+            -Dsonar.exclusions=docs/**
+            -Dsonar.coverage.exclusions=**/*_test.go,internal/testutil/**
+            -Dsonar.qualitygate.wait=true
